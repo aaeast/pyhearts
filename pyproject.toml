@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "pyhearts"
+version = "1.0.0"
+description = "Hearts, but in Python!"
+requires-python = ">=3.9"
+dependencies = ["playingcards.py"]
+
+[project.scripts]
+pyhearts = "pyhearts:main"
+
