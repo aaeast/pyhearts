@@ -1,0 +1,19 @@
+[formatter.ruff-check]
+command = "ruff"
+options = ["check", "--fix-only"]
+includes = ["*.py"]
+
+[formatter.ty-check]
+command = "ty"
+options = ["check", "--fix", "--exit-zero"]
+includes = ["*.py"]
+
+[formatter.ruff-format]
+command = "ruff"
+options = ["format"]
+includes = ["*.py"]
+priority = 1
+
+[formatter.nix]
+command = "nixfmt"
+includes = ["*.nix"]

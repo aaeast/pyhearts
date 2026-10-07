@@ -1,5 +1,5 @@
-from collections import Counter
-from pyhearts import Round, BasicBotPlayer
+from pyhearts import BasicBotPlayer, Round
+
 
 def test_no_duplicate_cards():
     """Checks that each card only occurs once per round."""
@@ -19,4 +19,3 @@ def test_no_duplicate_cards():
             seenCards[cardHash] = True
 
     assert len(seenCards) == 52
-

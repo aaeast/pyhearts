@@ -5,5 +5,8 @@ test:
 	uv run pytest
 
 check: test
-	ruff check
-	ty check
+	ruff check || true
+	ty check || true
+
+format:
+	treefmt

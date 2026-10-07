@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2026 Aaden Easton
-# SPDX-License-Identifier: MIT
-
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -25,15 +22,13 @@
         {
           default = pkgs.mkShellNoCC {
             packages = [
-			  (pkgs.python3.withPackages (python-pkgs: with python-pkgs; [
-			  numpy
-    ]))
-
-			  pkgs.ruff
-			  pkgs.ty
-			  pkgs.uv
-			  pkgs.just
-			  pkgs.bash
+              pkgs.bash
+              pkgs.just
+              pkgs.nixfmt
+              pkgs.ruff
+              pkgs.treefmt
+              pkgs.ty
+              pkgs.uv
             ];
           };
         }

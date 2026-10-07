@@ -21,9 +21,6 @@ class Card(BaseCard):
         else:
             return 0
 
-    def __hash__(self):
-        return hash((self.suit, self.value))
-
 
 # HACK: make playingcards use our custom class
 import playingcards
@@ -130,8 +127,9 @@ class Round:
 
         assert len(self.deck.cards) == 0
 
-    def trick(self):
-        trickTaker: Move | None = None
+        self.heartsBroken: bool = False
+
+    def _trick(self, trickTaker: Move | None) -> Move:
         allCards: list[Card] = []
         for currentPlayer in self.players:
             if not trickTaker:
@@ -151,6 +149,21 @@ class Round:
         logger.debug(
             trickTaker.player.name + " takes the trick with a " + trickTaker.card.name
         )
+        return trickTaker
+
+    def play(self) -> list[Player]:
+        twoOfClubs = Card(value=2, suit=1)
+        trickTaker: Move | None = None
+        for player in self.players:
+            if twoOfClubs in player.hand.cards:
+                trickTaker = Move(player, twoOfClubs)
+
+        for _ in range(self.gameRules.numCardsInHand):
+            trickTaker = self._trick(trickTaker)
+            breakpoint()
+
+        leaderboard: list[Player] = player.sort(key=lambda x: x.score(), reverse=True)
+        return leaderboard
 
 
 def main():
@@ -162,11 +175,9 @@ def main():
             BasicBotPlayer("Bot3"),
         ]
     )
-    players = thisRound.players
-    for _ in range(13):
-        thisRound.trick()
+    leaderboard = thisRound.play()
 
-    for player in players:
+    for player in leaderboard:
         print(f"{player.name} scored {player.score(thisRound)}")
         if thisRound.gameRules.shootTheMoon and player.score(thisRound) == 26:
             print(f"{player.name} shot the moon!")
