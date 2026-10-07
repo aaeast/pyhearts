@@ -2,16 +2,15 @@ from __future__ import annotations
 
 import logging
 
-import playingcards
-from playingcards import CardCollection, Deck
+from playingcards import Card as BaseCard
 
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 
-class Card(playingcards.Card):
-    def __init__(self, suit, value):
-        super().__init__(suit, value)
+class Card(BaseCard):
+    def __init__(self, suit=None, value=None):
+        super().__init__(suit=suit or 0, value=value or 1)
 
     def pointValue(self):
         if self.suit_name == "Hearts":
@@ -22,9 +21,16 @@ class Card(playingcards.Card):
         else:
             return 0
 
+    def __hash__(self):
+        return hash((self.suit, self.value))
+
 
 # HACK: make playingcards use our custom class
+import playingcards
+
 playingcards.Card = Card
+
+from playingcards import CardCollection, Deck
 
 
 class GameRules:
@@ -50,6 +56,7 @@ class Player:
     def score(self, thisRound):
         score = 0
         for card in self.tricksTaken:
+            card = Card(suit=card.suit, value=card.value)
             score += card.pointValue()
 
         return score
@@ -95,16 +102,19 @@ class HumanPlayer(Player):
         super().__init__(name)
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
-        for card in self.getOptions(thisRound, leadingCard):
-            print(f"[{self.hand.cards.index(card)}] {card.name}")
+        print(f"{self.name}, your turn!")
+        options = self.getOptions(thisRound, leadingCard)
+        for position, card in enumerate(options):
+            print(f"[{position}] {card.name}")
 
-        userSelection = input("Which card? ")
+        userSelection: str = input("Your selection: ")
+        assert userSelection.isdigit() or userSelection == None
         if not userSelection:
             userSelection = 0
         else:
             userSelection = int(userSelection)
 
-        return Move(self, self.hand.cards[userSelection])
+        return Move(self, options[userSelection])
 
 
 class Round:
@@ -117,6 +127,8 @@ class Round:
         self.deck.shuffle()
         for player in players:
             player.hand = self.deck.draw_n(self.gameRules.numCardsInHand)
+
+        assert len(self.deck.cards) == 0
 
     def trick(self):
         trickTaker: Move | None = None

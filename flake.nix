@@ -32,7 +32,7 @@
 			  pkgs.ruff
 			  pkgs.ty
 			  pkgs.uv
-			  pkgs.pipx
+			  pkgs.just
 			  pkgs.bash
             ];
           };
