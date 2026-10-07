@@ -2,23 +2,29 @@ from __future__ import annotations
 
 import logging
 
-from playingcards import Card, CardCollection, Deck
+import playingcards
+from playingcards import CardCollection, Deck
 
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 
-class HeartsCard(Card):
+class Card(playingcards.Card):
     def __init__(self, suit, value):
         super().__init__(suit, value)
 
     def pointValue(self):
-        if card.suit_name == "Hearts":
+        if self.suit_name == "Hearts":
             return 1
-        elif card.suit_name == "Spades" and card.rank == "Queen":
+        # Queen of Spades is worth 13 points
+        elif self.suit_name == "Spades" and self.value == 12:
             return 13
         else:
             return 0
+
+
+# HACK: make playingcards use our custom class
+playingcards.Card = Card
 
 
 class GameRules:
@@ -39,7 +45,7 @@ class Player:
     def __init__(self, name: str):
         self.name: str = name
         self.hand: CardCollection
-        self.tricksTaken: list[HeartsCard] = []
+        self.tricksTaken: list[Card] = []
 
     def score(self, thisRound):
         score = 0
@@ -48,20 +54,22 @@ class Player:
 
         return score
 
-    def getOptions(self, thisRound, leadingCard) -> list[HeartsCard]:
+    def getOptions(self, thisRound, leadingCard) -> list[Card]:
         options: list[Card] = []
-        if thisRound.gameRules.twoOfClubsMustLead and Card(1, 2) in self.hand.cards:
-            options = [HeartsCard(1, 2)]
-        for card in self.hand.cards:
-            if leadingCard and card.suit == leadingCard.suit:
-                options.append(card)
+        twoOfClubs = Card(value=2, suit=1)
+        if thisRound.gameRules.twoOfClubsMustLead and twoOfClubs in self.hand.cards:
+            options = [twoOfClubs]
+        else:
+            for card in self.hand.cards:
+                if leadingCard and card.suit == leadingCard.suit:
+                    options.append(card)
 
         if len(options) == 0:
             options = self.hand.cards
 
         return options
 
-    def play(self) -> Card:
+    def play(self, thisRound, leadingCard: Card | None) -> Move:
         raise NotImplementedError
 
 
@@ -81,6 +89,8 @@ class BasicBotPlayer(Player):
 
 
 class HumanPlayer(Player):
+    """Humans should be able to play too, I guess."""
+
     def __init__(self, name: str):
         super().__init__(name)
 
@@ -88,7 +98,13 @@ class HumanPlayer(Player):
         for card in self.getOptions(thisRound, leadingCard):
             print(f"[{self.hand.cards.index(card)}] {card.name}")
 
-        return Move(self, self.hand.cards[int(input("Which card? "))])
+        userSelection = input("Which card? ")
+        if not userSelection:
+            userSelection = 0
+        else:
+            userSelection = int(userSelection)
+
+        return Move(self, self.hand.cards[userSelection])
 
 
 class Round:

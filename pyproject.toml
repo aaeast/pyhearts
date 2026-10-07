@@ -13,3 +13,6 @@ dependencies = ["playingcards.py"]
 [project.scripts]
 pyhearts = "pyhearts:main"
 
+[tool.ty.environment]
+root = ["."]
+
