@@ -4,7 +4,7 @@ import logging
 
 from playingcards import Card as BaseCard
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
@@ -61,16 +61,17 @@ class Player:
     def getOptions(self, thisRound, leadingCard) -> list[Card]:
         options: list[Card] = []
         twoOfClubs = Card(value=2, suit=1)
-        if thisRound.gameRules.twoOfClubsMustLead and twoOfClubs in self.hand.cards:
-            options = [twoOfClubs]
-        else:
-            for card in self.hand.cards:
-                if leadingCard and card.suit == leadingCard.suit:
-                    options.append(card)
+        for card in self.hand.cards:
+            if thisRound.gameRules.twoOfClubsMustLead and (card.suit == 1 and card.value == 2):
+                options = [twoOfClubs]
+                break
+            if leadingCard and card.suit == leadingCard.suit:
+                options.append(card)
 
         if len(options) == 0:
             options = self.hand.cards
 
+        logger.debug(f"{self.name}: options are {str(options)}")
         return options
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
@@ -89,7 +90,9 @@ class BasicBotPlayer(Player):
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
         """The most basic strategy of all: pick the first valid option."""
-        return Move(self, self.getOptions(thisRound, leadingCard)[0])
+        card = self.getOptions(thisRound, leadingCard)[0]
+        logger.debug(f"{self.name}: picking {card.name}")
+        return Move(self, card)
 
 
 class HumanPlayer(Player):
@@ -104,8 +107,8 @@ class HumanPlayer(Player):
         for position, card in enumerate(options):
             print(f"[{position}] {card.name}")
 
-        userSelection: str = input("Your selection: ")
-        assert userSelection.isdigit() or userSelection == None
+        userSelection: str = input("Your selection (default 0): ")
+        assert userSelection.isdigit() or userSelection == ""
         if not userSelection:
             userSelection = 0
         else:
@@ -139,14 +142,14 @@ class Round:
                 thisMove = currentPlayer.play(self, trickTaker.card)
             currentPlayer.hand.cards.remove(thisMove.card)
             allCards.append(thisMove.card)
-            logger.debug(thisMove.player.name + " has " + thisMove.card.name)
+            logger.info(thisMove.player.name + " plays the " + thisMove.card.name)
             if (thisMove.card.suit == trickTaker.card.suit) and (
                 thisMove.card.value > trickTaker.card.value
             ):
                 trickTaker = thisMove
 
         trickTaker.player.tricksTaken.extend(allCards)
-        logger.debug(
+        logger.info(
             trickTaker.player.name + " takes the trick with a " + trickTaker.card.name
         )
         return trickTaker
@@ -160,7 +163,6 @@ class Round:
 
         for _ in range(self.gameRules.numCardsInHand):
             trickTaker = self._trick(trickTaker)
-            breakpoint()
 
         leaderboard: list[Player] = player.sort(key=lambda x: x.score(), reverse=True)
         return leaderboard
