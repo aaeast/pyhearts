@@ -9,7 +9,7 @@ version = "1.0.0"
 description = "Hearts, but in Python!"
 requires-python = ">=3.9"
 dependencies = [
-    "playingcards.py",
+    "pydealer>=1.4.0",
 ]
 
 [dependency-groups]

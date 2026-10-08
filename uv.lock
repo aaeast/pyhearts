@@ -65,15 +65,6 @@ wheels = [
 ]
 
 [[package]]
-name = "playingcards-py"
-version = "1.1.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/01/3a/05f9f911e968f97a0e47ae0eae6525232a957ed8f64ca8668aabaa2fe33d/playingcards.py-1.1.1.tar.gz", hash = "sha256:53c975acb8c5280a3668db6d6d8c254e6db79edcd0daf74f0cd83f00770831ac", size = 6102, upload-time = "2022-03-09T01:50:00.891Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/41/de/9987567abe83e164b7282ebb8894d50064d49b6644487d4c6b10dfe9dce6/playingcards.py-1.1.1-py3-none-any.whl", hash = "sha256:6db47f2ed132ab5f611acd4fce002235e11eb4225567bfb8d147c02589897d4f", size = 6854, upload-time = "2022-03-09T01:49:59.864Z" },
-]
-
-[[package]]
 name = "pluggy"
 version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -81,6 +72,12 @@ sdist = { url = "https://files.pythonhosted.org/packages/f9/e2/3e91f31a7d2b083fe
 wheels = [
     { url = "https://files.pythonhosted.org/packages/54/20/4d324d65cc6d9205fabedc306948156824eb9f0ee1633355a8f7ec5c66bf/pluggy-1.6.0-py3-none-any.whl", hash = "sha256:e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746", size = 20538, upload-time = "2025-05-15T12:30:06.134Z" },
 ]
+
+[[package]]
+name = "pydealer"
+version = "1.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/69/4c/308a3350dfbc509cfbf15e305b8cad63debf933e47c3e9f9ca5d497c651c/pydealer-1.4.0.zip", hash = "sha256:44bc46baef18bf33f884840eda2098c4741e662e9efe95449aed07c553d81dcf", size = 38807, upload-time = "2015-01-12T05:59:46.508Z" }
 
 [[package]]
 name = "pygments"
@@ -96,7 +93,7 @@ name = "pyhearts"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
-    { name = "playingcards-py" },
+    { name = "pydealer" },
 ]
 
 [package.dev-dependencies]
@@ -106,7 +103,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "playingcards-py" }]
+requires-dist = [{ name = "pydealer", specifier = ">=1.4.0" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.4.2" }]

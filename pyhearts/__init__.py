@@ -4,32 +4,25 @@ import logging
 import random
 import textwrap
 
-from playingcards import Card as BaseCard
+from pydealer import Card as BaseCard
+from pydealer import Deck, Stack
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
 class Card(BaseCard):
-    def __init__(self, suit=None, value=None):
-        super().__init__(suit=suit or 0, value=value or 1)
+    def __init__(self, value=None, suit=None):
+        super().__init__(value, suit)
 
     def pointValue(self):
-        if self.suit_name == "Hearts":
+        if self.suit == "Hearts":
             return 1
         # Queen of Spades is worth 13 points
-        elif self.suit_name == "Spades" and self.value == 12:
+        elif self.suit == "Spades" and self.value == "Queen":
             return 13
         else:
             return 0
-
-
-# HACK: make playingcards use our custom class
-import playingcards
-
-playingcards.Card = Card
-
-from playingcards import CardCollection, Deck
 
 
 class GameRules:
@@ -67,31 +60,29 @@ class GameRules:
 class Player:
     def __init__(self, name: str):
         self.name: str = name
-        self.hand: CardCollection
-        self.tricksTaken: list[Card] = []
+        self.hand: Stack = Stack()
+        self.tricksTaken: Stack = Stack()
 
     def score(self, thisRound):
         score = 0
         for card in self.tricksTaken:
-            card = Card(suit=card.suit, value=card.value)
+            card = Card(card.value, card.suit)
             score += card.pointValue()
 
         return score
 
     def getOptions(self, thisRound, leadingCard) -> list[Card]:
         options: list[Card] = []
-        twoOfClubs = Card(value=2, suit=1)
-        for card in self.hand.cards:
-            if thisRound.gameRules.twoOfClubsMustLead and (
-                card.suit == 1 and card.value == 2
-            ):
+        twoOfClubs = Card("2", "Clubs")
+        for card in self.hand:
+            if thisRound.gameRules.twoOfClubsMustLead and card == twoOfClubs:
                 options = [twoOfClubs]
                 break
             if leadingCard and card.suit == leadingCard.suit:
                 options.append(card)
 
         if len(options) == 0:
-            options = self.hand.cards
+            options = self.hand
 
         logger.debug(f"{self.name}: options are {options!s}")
         return options
@@ -159,7 +150,7 @@ class Round:
         self.deck: Deck = Deck()
         self.deck.shuffle()
         for player in players:
-            player.hand = self.deck.draw_n(self.gameRules.numCardsInHand)
+            player.hand.add(self.deck.deal(self.gameRules.numCardsInHand))
 
         assert len(self.deck.cards) == 0
 
@@ -181,14 +172,14 @@ class Round:
             ):
                 trickTaker = thisMove
 
-        trickTaker.player.tricksTaken.extend(allCards)
+        trickTaker.player.tricksTaken.insert_list(allCards)
         logger.info(
             trickTaker.player.name + " takes the trick with a " + trickTaker.card.name
         )
         return trickTaker
 
     def play(self) -> list[Player]:
-        twoOfClubs = Card(value=2, suit=1)
+        twoOfClubs = Card("2", "Clubs")
         trickTaker: Move | None = None
         for player in self.players:
             if twoOfClubs in player.hand.cards:
