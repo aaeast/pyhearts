@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import random
 
 from playingcards import Card as BaseCard
 
@@ -62,7 +63,9 @@ class Player:
         options: list[Card] = []
         twoOfClubs = Card(value=2, suit=1)
         for card in self.hand.cards:
-            if thisRound.gameRules.twoOfClubsMustLead and (card.suit == 1 and card.value == 2):
+            if thisRound.gameRules.twoOfClubsMustLead and (
+                card.suit == 1 and card.value == 2
+            ):
                 options = [twoOfClubs]
                 break
             if leadingCard and card.suit == leadingCard.suit:
@@ -71,7 +74,7 @@ class Player:
         if len(options) == 0:
             options = self.hand.cards
 
-        logger.debug(f"{self.name}: options are {str(options)}")
+        logger.debug(f"{self.name}: options are {options!s}")
         return options
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
@@ -94,6 +97,15 @@ class BasicBotPlayer(Player):
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
 
+class ChaosBotPlayer(Player):
+    def __init__(self, name: str):
+        super().__init__(name)
+
+    def play(self, thisRound, leadingCard: Card | None) -> Move:
+        """Pick a random card, every time."""
+        card = random.choice(self.getOptions(thisRound, leadingCard))
+        logger.debug(f"{self.name}: picking {card.name}")
+        return Move(self, card)
 
 class HumanPlayer(Player):
     """Humans should be able to play too, I guess."""
@@ -164,17 +176,20 @@ class Round:
         for _ in range(self.gameRules.numCardsInHand):
             trickTaker = self._trick(trickTaker)
 
-        leaderboard: list[Player] = player.sort(key=lambda x: x.score(), reverse=True)
-        return leaderboard
+        self.players.sort(
+            key=lambda x: x.score(self), reverse=True
+        )
+        self.round =+ 1
+        return self.players
 
 
 def main():
     thisRound = Round(
         [
-            HumanPlayer("Meeeeee"),
+            HumanPlayer("Human"),
             BasicBotPlayer("Bot1"),
             BasicBotPlayer("Bot2"),
-            BasicBotPlayer("Bot3"),
+            ChaosBotPlayer("Bot3"),
         ]
     )
     leaderboard = thisRound.play()
