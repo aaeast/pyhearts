@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import random
+import textwrap
 
 from playingcards import Card as BaseCard
 
@@ -43,6 +44,24 @@ class GameRules:
         self.numCardsInHand: int = numCardsInHand or 13
         self.twoOfClubsMustLead: bool = True
         self.shootTheMoon: bool = shootTheMoon or True
+        self.instructions: str = textwrap.dedent("""
+            Hearts is a trick-taking card game:
+            the game is divided into tricks,
+            where each player lays down a card and
+            the player with the highest card 
+            of the leading suit takes the trick.
+
+            Each player must play a card matching the
+            leading suit, unless they have no matching card.
+
+            The Two of Clubs is the first card played.
+
+            Each Heart card is worth 1 point.
+            The Queen of Spades is worth 13 points.
+            Points are bad!
+
+            The player with the lowest amount of points wins!
+        """)
 
 
 class Player:
@@ -97,6 +116,7 @@ class BasicBotPlayer(Player):
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
 
+
 class ChaosBotPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
@@ -106,6 +126,7 @@ class ChaosBotPlayer(Player):
         card = random.choice(self.getOptions(thisRound, leadingCard))
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
+
 
 class HumanPlayer(Player):
     """Humans should be able to play too, I guess."""
@@ -176,10 +197,8 @@ class Round:
         for _ in range(self.gameRules.numCardsInHand):
             trickTaker = self._trick(trickTaker)
 
-        self.players.sort(
-            key=lambda x: x.score(self), reverse=True
-        )
-        self.round =+ 1
+        self.players.sort(key=lambda x: x.score(self), reverse=True)
+        self.round = +1
         return self.players
 
 
@@ -192,6 +211,7 @@ def main():
             ChaosBotPlayer("Bot3"),
         ]
     )
+    print(thisRound.gameRules.instructions)
     leaderboard = thisRound.play()
 
     for player in leaderboard:
