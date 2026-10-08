@@ -4,11 +4,15 @@ import logging
 import random
 import textwrap
 
+from rich.console import Console
+from rich.table import Table
+from rich.logging import RichHandler
 from pydealer import Card as BaseCard
 from pydealer import Deck, Stack
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, handlers=[RichHandler()])
 logger = logging.getLogger(__name__)
+console = Console()
 
 
 class Card(BaseCard):
@@ -71,6 +75,12 @@ class Player:
 
         return score
 
+    def hasTwoOfClubs(self) -> bool:
+        twoOfClubs = Card("2", "Clubs")
+        return twoOfClubs in self.hand.cards
+
+
+
     def getOptions(self, thisRound, leadingCard) -> list[Card]:
         options: list[Card] = []
         twoOfClubs = Card("2", "Clubs")
@@ -84,7 +94,7 @@ class Player:
         if len(options) == 0:
             options = self.hand
 
-        logger.debug(f"{self.name}: options are {options!s}")
+        logger.debug(f"{self.name}: options are {options}")
         return options
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
@@ -205,8 +215,16 @@ def main():
     )
     print(thisRound.gameRules.instructions)
     leaderboard = thisRound.play()
+    leaderboardResults = Table(title="Leaderboard")
+    leaderboardResults.add_column("Player", justify="right", style="magenta", no_wrap=True)
+    leaderboardResults.add_column("Score", style="white")
 
     for player in leaderboard:
-        print(f"{player.name} scored {player.score(thisRound)}")
+        displayName: str = player.name
         if thisRound.gameRules.shootTheMoon and player.score(thisRound) == 26:
-            print(f"{player.name} shot the moon!")
+            logger.info(f"{displayName} shot the moon!")
+            displayName = f"🏹🌙 {displayName}"
+
+        leaderboardResults.add_row(displayName, str(player.score(thisRound)))
+
+    console.print(leaderboardResults)
