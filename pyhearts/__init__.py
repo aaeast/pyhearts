@@ -151,6 +151,7 @@ class Round:
         self.deck.shuffle()
         for player in players:
             player.hand.add(self.deck.deal(self.gameRules.numCardsInHand))
+            player.hand.sort()
 
         assert len(self.deck.cards) == 0
 
