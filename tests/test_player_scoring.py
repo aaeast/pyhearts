@@ -6,20 +6,20 @@ import pyhearts
 @pytest.mark.parametrize(
     "environment",
     [
-        (
-            [
+        {
+            "cards": [
                 pyhearts.Card(suit="Hearts", value="2"),
                 pyhearts.Card(suit="Spades", value="Queen"),
             ],
-            14,
-        ),
-        (
-            [
+            "pointValue": 14,
+        },
+        {
+            "cards": [
                 pyhearts.Card(suit="Diamonds", value="2"),
                 pyhearts.Card(suit="Clubs", value="7"),
             ],
-            0,
-        ),
+            "pointValue": 0,
+        },
     ],
 )
 def test_scoring(environment):
@@ -29,5 +29,5 @@ def test_scoring(environment):
 
     thisRound = pyhearts.Round(players)
     player = thisRound.players[0]
-    player.tricksTaken = player.tricksTaken.add(*environment[0])
-    assert player.score(thisRound) == environment[1]
+    player.tricksTaken = player.tricksTaken.add(environment["cards"])
+    assert player.score(thisRound) == environment["pointValue"]

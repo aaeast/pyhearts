@@ -1,4 +1,5 @@
 ## Wishlist
+* Show players their entire hand at the start
 * Instructions
 * Multiplayer, maybe with [PodSixNet](https://pypi.org/project/PodSixNet/)
 * [Smart, trained bots](https://towardsdatascience.com/how-to-train-an-ai-to-play-any-game-f1489f3bc5c/)

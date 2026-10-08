@@ -14,15 +14,13 @@ logger = logging.getLogger(__name__)
 class Card(BaseCard):
     def __init__(self, value=None, suit=None):
         super().__init__(value, suit)
-
-    def pointValue(self):
         if self.suit == "Hearts":
-            return 1
+            self.pointValue: int = 1
         # Queen of Spades is worth 13 points
         elif self.suit == "Spades" and self.value == "Queen":
-            return 13
+            self.pointValue: int = 13
         else:
-            return 0
+            self.pointValue: int = 0
 
 
 class GameRules:
@@ -54,6 +52,7 @@ class GameRules:
             Points are bad!
 
             The player with the lowest amount of points wins!
+            ...unless a player gets all of the penalty cards. Then they win.
         """)
 
 
@@ -65,9 +64,10 @@ class Player:
 
     def score(self, thisRound):
         score = 0
-        for card in self.tricksTaken:
-            card = Card(card.value, card.suit)
-            score += card.pointValue()
+        if self.tricksTaken:
+            for card in self.tricksTaken:
+                card = Card(card.value, card.suit)
+                score += card.pointValue
 
         return score
 

@@ -13,4 +13,4 @@ import pyhearts
     ],
 )
 def test_scoring(card, expected_score):
-    assert card.pointValue() == expected_score
+    assert card.pointValue == expected_score
