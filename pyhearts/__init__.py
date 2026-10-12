@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import random
 import textwrap
+import uuid
 
 from rich.console import Console
 from rich.table import Table
@@ -64,7 +65,18 @@ class Player:
     def __init__(self, name: str):
         self.name: str = name
         self.hand: Stack = Stack()
+        self.score: int = 0
         self.tricksTaken: Stack = Stack()
+        self.uuid = str(uuid.uuid4())
+
+    def __hash__(self) -> int:
+        return hash(self.uuid)
+
+    def __lt__(self, other: Player) -> bool:
+        return self.score < other.score
+
+    def __eq__(self, other: Player) -> bool:
+        return self.score == other.score
 
     def score(self, thisRound):
         score = 0
@@ -79,6 +91,12 @@ class Player:
         twoOfClubs = Card("2", "Clubs")
         return twoOfClubs in self.hand.cards
 
+
+    def takeTrick(self, trick: Stack) -> None:
+        self.tricksTaken.insert_list(trick)
+        for card in trick:
+            card = Card(card.value, card.suit)
+            self.score += card.pointValue
 
 
     def getOptions(self, thisRound, leadingCard) -> list[Card]:
@@ -183,7 +201,7 @@ class Round:
             ):
                 trickTaker = thisMove
 
-        trickTaker.player.tricksTaken.insert_list(allCards)
+        trickTaker.player.takeTrick(allCards)
         logger.info(
             trickTaker.player.name + " takes the trick with a " + trickTaker.card.name
         )
@@ -199,10 +217,21 @@ class Round:
         for _ in range(self.gameRules.numCardsInHand):
             trickTaker = self._trick(trickTaker)
 
-        self.players.sort(key=lambda x: x.score(self), reverse=True)
+        self.players.sort(reverse=True)
+        moonShooter: Player | None = None
+        for player in self.players:
+            if player.score == 26:
+                moonShooter = player
+
+        if moonShooter:
+            for player in self.players:
+                if hash(player) == hash(moonShooter):
+                    player.score -= 26
+                else:
+                    player.score += 26
+
         self.round = +1
         return self.players
-
 
 def main():
     thisRound = Round(
@@ -220,11 +249,6 @@ def main():
     leaderboardResults.add_column("Score", style="white")
 
     for player in leaderboard:
-        displayName: str = player.name
-        if thisRound.gameRules.shootTheMoon and player.score(thisRound) == 26:
-            logger.info(f"{displayName} shot the moon!")
-            displayName = f"🏹🌙 {displayName}"
-
-        leaderboardResults.add_row(displayName, str(player.score(thisRound)))
+        leaderboardResults.add_row(player.name, str(player.score))
 
     console.print(leaderboardResults)

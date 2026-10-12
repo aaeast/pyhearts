@@ -30,4 +30,4 @@ def test_scoring(environment):
     thisRound = pyhearts.Round(players)
     player = thisRound.players[0]
     player.tricksTaken = player.tricksTaken.add(environment["cards"])
-    assert player.score(thisRound) == environment["pointValue"]
+    assert player.score == environment["pointValue"]
