@@ -25,6 +25,7 @@
               pkgs.bash
               pkgs.just
               pkgs.nixfmt
+              pkgs.python3
               pkgs.ruff
               pkgs.treefmt
               pkgs.ty
