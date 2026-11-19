@@ -4,6 +4,7 @@ import logging
 import random
 import textwrap
 import uuid
+from collections import deque
 
 from rich.console import Console
 from rich.table import Table
@@ -131,6 +132,7 @@ class BasicBotPlayer(Player):
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
         """The most basic strategy of all: pick the first valid option."""
+        breakpoint()
         card = self.getOptions(thisRound, leadingCard)[0]
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
@@ -142,7 +144,7 @@ class ChaosBotPlayer(Player):
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
         """Pick a random card, every time."""
-        card = random.choice(self.getOptions(thisRound, leadingCard))
+        card = random.choice(list(self.getOptions(thisRound, leadingCard)))
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
 
@@ -170,10 +172,11 @@ class HumanPlayer(Player):
 
 
 class Round:
-    def __init__(self, players: list[Player]):
+    def __init__(self, players: deque[Player]):
         self.gameRules: GameRules = GameRules(4, 13, True, True)
         self.roundNumber: int = 1
-        self.players: list[Player] = players
+        self.players: deque = deque()
+        [self.players.append(player) for player in players]
         assert self.gameRules.numPlayers == len(players)
         self.deck: Deck = Deck()
         self.deck.shuffle()
@@ -205,6 +208,8 @@ class Round:
         logger.info(
             trickTaker.player.name + " takes the trick with a " + trickTaker.card.name
         )
+        self.players.remove(trickTaker.player)
+        self.players.appendleft(trickTaker.player)
         return trickTaker
 
     def play(self) -> list[Player]:
@@ -217,21 +222,22 @@ class Round:
         for _ in range(self.gameRules.numCardsInHand):
             trickTaker = self._trick(trickTaker)
 
-        self.players.sort(reverse=True)
+        playersList = list(self.players)
+        playersList.sort(reverse=True)
         moonShooter: Player | None = None
-        for player in self.players:
+        for player in playersList:
             if player.score == 26:
                 moonShooter = player
 
         if moonShooter:
-            for player in self.players:
+            for player in playersList:
                 if hash(player) == hash(moonShooter):
                     player.score -= 26
                 else:
                     player.score += 26
 
         self.round = +1
-        return self.players
+        return playersList
 
 def main():
     thisRound = Round(
