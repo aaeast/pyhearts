@@ -20,6 +20,27 @@ import pyhearts
             ],
             "pointValue": 0,
         },
+        {
+            "cards": [
+                # all penalty cards
+                pyhearts.Card(suit="Hearts", value="2"),
+                pyhearts.Card(suit="Hearts", value="3"),
+                pyhearts.Card(suit="Hearts", value="4"),
+                pyhearts.Card(suit="Hearts", value="5"),
+                pyhearts.Card(suit="Hearts", value="6"),
+                pyhearts.Card(suit="Hearts", value="7"),
+                pyhearts.Card(suit="Hearts", value="8"),
+                pyhearts.Card(suit="Hearts", value="9"),
+                pyhearts.Card(suit="Hearts", value="10"),
+                pyhearts.Card(suit="Hearts", value="Jack"),
+                pyhearts.Card(suit="Hearts", value="Queen"),
+                pyhearts.Card(suit="Hearts", value="King"),
+                pyhearts.Card(suit="Hearts", value="Ace"),
+                pyhearts.Card(suit="Spades", value="Queen"),
+            ],
+            "pointValue": 26,
+        },
+
     ],
 )
 def test_scoring(environment):

@@ -173,9 +173,14 @@ class Round:
         assert self.gameRules.numPlayers == len(players)
         self.deck: Deck = Deck()
         self.deck.shuffle()
-        for player in players:
+        for player in self.players:
             player.hand.add(self.deck.deal(self.gameRules.numCardsInHand))
             player.hand.sort()
+
+        for player in self.players:
+            if player.hasTwoOfClubs():
+                self.players.rotate(-self.players.index(player))
+                break
 
         assert len(self.deck.cards) == 0
 
@@ -197,12 +202,13 @@ class Round:
             ):
                 trickTaker = thisMove
 
-        trickTaker.player.takeTrick(allCards)
+        # Put the trick-taker at the front, otherwise preserving the order of play
+        self.players.rotate(-self.players.index(trickTaker.player))
+
         logger.info(
             trickTaker.player.name + " takes the trick with a " + trickTaker.card.name
         )
-        self.players.remove(trickTaker.player)
-        self.players.appendleft(trickTaker.player)
+
         return trickTaker
 
     def play(self) -> list[Player]:
@@ -221,6 +227,7 @@ class Round:
         for player in playersList:
             if player.score() == 26:
                 moonShooter = player
+                break
 
         if moonShooter:
             penalty = moonShooter.tricksTaken
