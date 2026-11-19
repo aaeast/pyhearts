@@ -6,11 +6,11 @@ import textwrap
 import uuid
 from collections import deque
 
-from rich.console import Console
-from rich.table import Table
-from rich.logging import RichHandler
 from pydealer import Card as BaseCard
 from pydealer import Deck, Stack
+from rich.console import Console
+from rich.logging import RichHandler
+from rich.table import Table
 
 logging.basicConfig(level=logging.INFO, handlers=[RichHandler()])
 logger = logging.getLogger(__name__)
@@ -66,7 +66,6 @@ class Player:
     def __init__(self, name: str):
         self.name: str = name
         self.hand: Stack = Stack()
-        self.score: int = 0
         self.tricksTaken: Stack = Stack()
         self.uuid = str(uuid.uuid4())
 
@@ -74,12 +73,12 @@ class Player:
         return hash(self.uuid)
 
     def __lt__(self, other: Player) -> bool:
-        return self.score < other.score
+        return self.score() < other.score()
 
     def __eq__(self, other: Player) -> bool:
-        return self.score == other.score
+        return self.score() == other.score()
 
-    def score(self, thisRound):
+    def score(self):
         score = 0
         if self.tricksTaken:
             for card in self.tricksTaken:
@@ -92,13 +91,8 @@ class Player:
         twoOfClubs = Card("2", "Clubs")
         return twoOfClubs in self.hand.cards
 
-
     def takeTrick(self, trick: Stack) -> None:
         self.tricksTaken.insert_list(trick)
-        for card in trick:
-            card = Card(card.value, card.suit)
-            self.score += card.pointValue
-
 
     def getOptions(self, thisRound, leadingCard) -> list[Card]:
         options: list[Card] = []
@@ -132,7 +126,6 @@ class BasicBotPlayer(Player):
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
         """The most basic strategy of all: pick the first valid option."""
-        breakpoint()
         card = self.getOptions(thisRound, leadingCard)[0]
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
@@ -226,18 +219,20 @@ class Round:
         playersList.sort(reverse=True)
         moonShooter: Player | None = None
         for player in playersList:
-            if player.score == 26:
+            if player.score() == 26:
                 moonShooter = player
 
         if moonShooter:
+            penalty = moonShooter.tricksTaken
             for player in playersList:
                 if hash(player) == hash(moonShooter):
-                    player.score -= 26
+                    player.tricksTaken = []
                 else:
-                    player.score += 26
+                    player.tricksTaken = penalty
 
         self.round = +1
         return playersList
+
 
 def main():
     thisRound = Round(
@@ -251,10 +246,12 @@ def main():
     print(thisRound.gameRules.instructions)
     leaderboard = thisRound.play()
     leaderboardResults = Table(title="Leaderboard")
-    leaderboardResults.add_column("Player", justify="right", style="magenta", no_wrap=True)
+    leaderboardResults.add_column(
+        "Player", justify="right", style="magenta", no_wrap=True
+    )
     leaderboardResults.add_column("Score", style="white")
 
     for player in leaderboard:
-        leaderboardResults.add_row(player.name, str(player.score))
+        leaderboardResults.add_row(player.name, str(player.score()))
 
     console.print(leaderboardResults)
