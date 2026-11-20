@@ -40,7 +40,6 @@ import pyhearts
             ],
             "pointValue": 26,
         },
-
     ],
 )
 def test_scoring(environment):

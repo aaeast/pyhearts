@@ -72,11 +72,16 @@ class Player:
     def __hash__(self) -> int:
         return hash(self.uuid)
 
+    def __repr__(self) -> str:
+        return f"Player(name={self.name})"
+
     def __lt__(self, other: Player) -> bool:
         return self.score() < other.score()
 
-    def __eq__(self, other: Player) -> bool:
-        return self.score() == other.score()
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Player):
+            return False
+        return self.uuid == other.uuid
 
     def score(self):
         score = 0
@@ -89,12 +94,17 @@ class Player:
 
     def hasTwoOfClubs(self) -> bool:
         twoOfClubs = Card("2", "Clubs")
-        return twoOfClubs in self.hand.cards
+        if twoOfClubs in self.hand.cards:
+            logger.debug(f"{self.name} has the two of clubs!")
+            return True
+        else:
+            logger.debug(f"{self.name} does not have the two of clubs")
+            return False
 
     def takeTrick(self, trick: Stack) -> None:
         self.tricksTaken.insert_list(trick)
 
-    def getOptions(self, thisRound, leadingCard) -> list[Card]:
+    def getOptions(self, thisRound: Round, leadingCard: Card | None) -> list[Card]:
         options: list[Card] = []
         twoOfClubs = Card("2", "Clubs")
         for card in self.hand:
@@ -165,11 +175,10 @@ class HumanPlayer(Player):
 
 
 class Round:
-    def __init__(self, players: deque[Player]):
+    def __init__(self, players: list[Player]):
         self.gameRules: GameRules = GameRules(4, 13, True, True)
         self.roundNumber: int = 1
-        self.players: deque = deque()
-        [self.players.append(player) for player in players]
+        self.players: deque = deque(players)
         assert self.gameRules.numPlayers == len(players)
         self.deck: Deck = Deck()
         self.deck.shuffle()
@@ -180,6 +189,7 @@ class Round:
         for player in self.players:
             if player.hasTwoOfClubs():
                 self.players.rotate(-self.players.index(player))
+                logger.debug(f"Player order is: {self.players}")
                 break
 
         assert len(self.deck.cards) == 0
@@ -232,7 +242,7 @@ class Round:
         if moonShooter:
             penalty = moonShooter.tricksTaken
             for player in playersList:
-                if hash(player) == hash(moonShooter):
+                if player == moonShooter:
                     player.tricksTaken = []
                 else:
                     player.tricksTaken = penalty
