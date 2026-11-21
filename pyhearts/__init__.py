@@ -18,7 +18,16 @@ console = Console()
 
 
 class Card(BaseCard):
-    def __init__(self, value=None, suit=None):
+    """
+    A card in the game. It extends pydealer.Card to also add a `pointValue`
+    attribute, which is used to calculate scores later.
+
+    Args:
+        value: The card's face value (e.g. 4 or Ace)
+        suit: The card's suit (e.g. Hearts or Spades)
+    """
+
+    def __init__(self, value: str = None, suit: str = None):
         super().__init__(value, suit)
         if self.suit == "Hearts":
             self.pointValue: int = 1
@@ -63,11 +72,23 @@ class GameRules:
 
 
 class Player:
+    """
+    A base class for all players (bots and humans alike).
+
+    Make subclasses in order to specify how the player works!
+
+    Attributes:
+        name: The player's name, arbitrarily chosen by the player
+        hand: The player's remaining cards
+        tricksTaken: A Stack containing the tricks the player took
+        uuid: A unique string identifying this instance of the Player class
+    """
+
     def __init__(self, name: str):
         self.name: str = name
         self.hand: Stack = Stack()
         self.tricksTaken: Stack = Stack()
-        self.uuid = str(uuid.uuid4())
+        self.uuid: str = str(uuid.uuid4())
 
     def __hash__(self) -> int:
         return hash(self.uuid)
@@ -83,7 +104,11 @@ class Player:
             return False
         return self.uuid == other.uuid
 
-    def score(self):
+    def score(self) -> int:
+        """
+        Dynamically calculate the player's score based on
+        the sum of the penalty cards in tricks they have taken.
+        """
         score = 0
         if self.tricksTaken:
             for card in self.tricksTaken:
@@ -93,6 +118,10 @@ class Player:
         return score
 
     def hasTwoOfClubs(self) -> bool:
+        """
+        Determines whether the player is holding the two of clubs.
+        This is important because it determines the player at the start of a round.
+        """
         twoOfClubs = Card("2", "Clubs")
         if twoOfClubs in self.hand.cards:
             logger.debug(f"{self.name} has the two of clubs!")
@@ -102,9 +131,24 @@ class Player:
             return False
 
     def takeTrick(self, trick: Stack) -> None:
+        """
+        Adds a trick to the player's taken tricks.
+
+        Args:
+            trick: The cards that the player took in this trick
+        """
         self.tricksTaken.insert_list(trick)
 
     def getOptions(self, thisRound: Round, leadingCard: Card | None) -> list[Card]:
+        """
+        Get the player's valid choices from their hand.
+
+        Args:
+            thisRound: The current round (see the Round class)
+            leadingCard: The card that lead the current trick, if there is one
+        Returns:
+            A list of valid cards.
+        """
         options: list[Card] = []
         twoOfClubs = Card("2", "Clubs")
         for card in self.hand:
@@ -121,13 +165,33 @@ class Player:
         return options
 
     def play(self, thisRound, leadingCard: Card | None) -> Move:
+        """
+        Ask the player to play a card.
+
+        For humans, this should prompt them for an input.
+        For bots, they should autonomously pick an input.
+
+        Args:
+            thisRound: The current round (see the Round class)
+            leadingCard: The card that is leading the trick, if there is one
+        Returns:
+            The player's card selection as a Move object
+        """
         raise NotImplementedError
 
 
 class Move:
+    """
+    A representation of a player's move, storing the player and the move.
+
+    Attributes:
+        player: The player that "did" the move.
+        card: The card that the player chose.
+    """
+
     def __init__(self, player, card):
-        self.player = player
-        self.card = card
+        self.player: Player = player
+        self.card: Card = card
 
 
 class BasicBotPlayer(Player):
@@ -175,6 +239,19 @@ class HumanPlayer(Player):
 
 
 class Round:
+    """
+    A representation of a round in the game.
+
+    (Hint: call the `play` method!)
+
+    Attributes:
+        gameRules: This round's rules (see class GameRules)
+        roundNumber: A running total of how many rounds have occured
+        players: A deque of the Players in the game.
+        deck: All (undealt) cards in the game.
+        heartsBroken: Whether hearts are allowed to lead a trick, determined by what cards have been played in this round.
+    """
+
     def __init__(self, players: list[Player]):
         self.gameRules: GameRules = GameRules(4, 13, True, True)
         self.roundNumber: int = 1
@@ -197,6 +274,15 @@ class Round:
         self.heartsBroken: bool = False
 
     def _trick(self, trickTaker: Move | None) -> Move:
+        """
+        A method that runs one "trick" in the game,
+        adjusting the game's state where needed.
+
+        Args:
+            trickTaker: The Move that took the previous trick, if there was one
+        Returns:
+            The Move that took this trick
+        """
         allCards: list[Card] = []
         for currentPlayer in self.players:
             if not trickTaker:
@@ -222,6 +308,13 @@ class Round:
         return trickTaker
 
     def play(self) -> list[Player]:
+        """
+        Runs the game with the state contained in the class,
+        playing the game for the set amount of tricks.
+
+        Returns:
+            The players that won the game.
+        """
         twoOfClubs = Card("2", "Clubs")
         trickTaker: Move | None = None
         for player in self.players:
@@ -252,6 +345,9 @@ class Round:
 
 
 def main():
+    """
+    The main logic for implementing an interactive game of Hearts.
+    """
     thisRound = Round(
         [
             HumanPlayer("Human"),
