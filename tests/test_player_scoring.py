@@ -1,6 +1,6 @@
 import pytest
 
-import pyhearts
+from pyhearts import BasicBotPlayer, Card, GameRules, Move, Round
 
 
 @pytest.mark.parametrize(
@@ -8,46 +8,47 @@ import pyhearts
     [
         {
             "cards": [
-                pyhearts.Card(suit="Hearts", value="2"),
-                pyhearts.Card(suit="Spades", value="Queen"),
+                Card(suit="Hearts", value="2"),
+                Card(suit="Spades", value="Queen"),
             ],
             "pointValue": 14,
         },
         {
             "cards": [
-                pyhearts.Card(suit="Diamonds", value="2"),
-                pyhearts.Card(suit="Clubs", value="7"),
+                Card(suit="Diamonds", value="2"),
+                Card(suit="Clubs", value="7"),
             ],
             "pointValue": 0,
         },
         {
             "cards": [
                 # all penalty cards
-                pyhearts.Card(suit="Hearts", value="2"),
-                pyhearts.Card(suit="Hearts", value="3"),
-                pyhearts.Card(suit="Hearts", value="4"),
-                pyhearts.Card(suit="Hearts", value="5"),
-                pyhearts.Card(suit="Hearts", value="6"),
-                pyhearts.Card(suit="Hearts", value="7"),
-                pyhearts.Card(suit="Hearts", value="8"),
-                pyhearts.Card(suit="Hearts", value="9"),
-                pyhearts.Card(suit="Hearts", value="10"),
-                pyhearts.Card(suit="Hearts", value="Jack"),
-                pyhearts.Card(suit="Hearts", value="Queen"),
-                pyhearts.Card(suit="Hearts", value="King"),
-                pyhearts.Card(suit="Hearts", value="Ace"),
-                pyhearts.Card(suit="Spades", value="Queen"),
+                Card(suit="Hearts", value="2"),
+                Card(suit="Hearts", value="3"),
+                Card(suit="Hearts", value="4"),
+                Card(suit="Hearts", value="5"),
+                Card(suit="Hearts", value="6"),
+                Card(suit="Hearts", value="7"),
+                Card(suit="Hearts", value="8"),
+                Card(suit="Hearts", value="9"),
+                Card(suit="Hearts", value="10"),
+                Card(suit="Hearts", value="Jack"),
+                Card(suit="Hearts", value="Queen"),
+                Card(suit="Hearts", value="King"),
+                Card(suit="Hearts", value="Ace"),
+                Card(suit="Spades", value="Queen"),
             ],
             "pointValue": 26,
         },
     ],
 )
 def test_scoring(environment):
-    players: list[pyhearts.Player] = []
-    for i in range(4):
-        players.append(pyhearts.Player(f"TestPlayer{i}"))
+    players = [BasicBotPlayer(f"TestPlayer{i}") for i in range(4)]
 
-    thisRound = pyhearts.Round(players)
-    player = thisRound.players[0]
-    player.takeTrick(environment["cards"])
+    this_round = Round(players, GameRules())
+    player = this_round.players[0]
+
+    for card in environment["cards"]:
+        player.takeTrick([Move(player, card)])
+
     assert player.score() == environment["pointValue"]

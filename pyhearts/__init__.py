@@ -4,6 +4,7 @@ import logging
 import random
 import textwrap
 import uuid
+from abc import ABC, abstractmethod
 from collections import deque
 
 from pydealer import Card as BaseCard
@@ -20,22 +21,21 @@ console = Console()
 class Card(BaseCard):
     """
     A card in the game. It extends pydealer.Card to also add a `pointValue`
-    attribute, which is used to calculate scores later.
+    function, which is used to calculate scores later.
 
     Args:
         value: The card's face value (e.g. 4 or Ace)
         suit: The card's suit (e.g. Hearts or Spades)
     """
 
-    def __init__(self, value: str = None, suit: str = None):
-        super().__init__(value, suit)
+    def pointValue(self):
         if self.suit == "Hearts":
-            self.pointValue: int = 1
+            return 1
         # Queen of Spades is worth 13 points
         elif self.suit == "Spades" and self.value == "Queen":
-            self.pointValue: int = 13
+            return 13
         else:
-            self.pointValue: int = 0
+            return 0
 
 
 class GameRules:
@@ -48,7 +48,6 @@ class GameRules:
     ):
         self.numPlayers: int = numPlayers
         self.numCardsInHand: int = numCardsInHand
-        self.twoOfClubsMustLead: bool = twoOfClubsMustLead
         self.shootTheMoon: bool = shootTheMoon
         self.instructions: str = textwrap.dedent("""
             Hearts is a trick-taking card game:
@@ -71,7 +70,7 @@ class GameRules:
         """)
 
 
-class Player:
+class Player(ABC):
     """
     A base class for all players (bots and humans alike).
 
@@ -111,9 +110,10 @@ class Player:
         """
         score = 0
         if self.tricksTaken:
-            for card in self.tricksTaken:
-                card = Card(card.value, card.suit)
-                score += card.pointValue
+            for move in self.tricksTaken:
+                # HACK: We change the class of the card to our custom subclass
+                move.card.__class__ = Card
+                score += move.card.pointValue()
 
         return score
 
@@ -139,23 +139,22 @@ class Player:
         """
         self.tricksTaken.insert_list(trick)
 
-    def getOptions(self, thisRound: Round, leadingCard: Card | None) -> list[Card]:
+    def getOptions(self, leadingSuit: str | None) -> list[Card]:
         """
         Get the player's valid choices from their hand.
 
         Args:
-            thisRound: The current round (see the Round class)
-            leadingCard: The card that lead the current trick, if there is one
+            leadingSuit: The suit that leads the current trick, if there is one
         Returns:
             A list of valid cards.
         """
         options: list[Card] = []
         twoOfClubs = Card("2", "Clubs")
         for card in self.hand:
-            if thisRound.gameRules.twoOfClubsMustLead and card == twoOfClubs:
+            if card == twoOfClubs:
                 options = [twoOfClubs]
                 break
-            if leadingCard and card.suit == leadingCard.suit:
+            if leadingSuit and card.suit == leadingSuit:
                 options.append(card)
 
         if len(options) == 0:
@@ -164,7 +163,8 @@ class Player:
         logger.debug(f"{self.name}: options are {options}")
         return options
 
-    def play(self, thisRound, leadingCard: Card | None) -> Move:
+    @abstractmethod
+    def play(self, leadingSuit: str | None) -> Move:
         """
         Ask the player to play a card.
 
@@ -172,13 +172,11 @@ class Player:
         For bots, they should autonomously pick an input.
 
         Args:
-            thisRound: The current round (see the Round class)
-            leadingCard: The card that is leading the trick, if there is one
+            leadingSuit: The card that is leading the trick, if there is one
         Returns:
             The player's card selection as a Move object
         """
         raise NotImplementedError
-
 
 class Move:
     """
@@ -192,15 +190,57 @@ class Move:
     def __init__(self, player, card):
         self.player: Player = player
         self.card: Card = card
+        self.trickFinished: bool = False
+
+    def __lt__(self, other):
+        return self.card.__lt__(other.card)
+
+    def __gt__(self, other):
+        return self.card.__gt__(other.card)
+
+    def __repr__(self):
+        return f"Move(player={self.player}, card={self.card})"
+
+    def __str__(self):
+        return f"{self.player.name} played the {self.card.name}!"
+
+
+class Trick:
+    def __init__(self):
+        self.leadingSuit: str | None = None
+        self.moves: list[Move] = []
+        heartsBroken: bool = False
+
+    def move(self, thisMove):
+        logger.info(str(thisMove))
+        self.moves.append(thisMove)
+        if not self.leadingSuit:
+            self.leadingSuit = thisMove.card.suit
+        thisMove.player.hand.cards.remove(thisMove.card)
+
+    def play(self, players: list[Player]) -> None:
+        for player in players:
+            self.move(player.play(self.leadingSuit))
+
+        self.trickTaker().player.takeTrick(self.moves)
+
+        # Put the trick-taker at the front, otherwise preserving the order of play
+        players.rotate(players.index(self.trickTaker().player))
+        self.trickFinished = True
+
+    def trickTaker(self) -> Move:
+        moves = self.moves.copy()
+        filter(lambda m: m.card.suit == self.leadingSuit, moves)
+        return max(moves)
 
 
 class BasicBotPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
 
-    def play(self, thisRound, leadingCard: Card | None) -> Move:
+    def play(self, leadingSuit: str | None) -> Move:
         """The most basic strategy of all: pick the first valid option."""
-        card = self.getOptions(thisRound, leadingCard)[0]
+        card = self.getOptions(leadingSuit)[0]
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
 
@@ -209,9 +249,9 @@ class ChaosBotPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
 
-    def play(self, thisRound, leadingCard: Card | None) -> Move:
+    def play(self, leadingSuit: str | None) -> Move:
         """Pick a random card, every time."""
-        card = random.choice(list(self.getOptions(thisRound, leadingCard)))
+        card = random.choice(list(self.getOptions(leadingSuit)))
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
 
@@ -222,9 +262,9 @@ class HumanPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
 
-    def play(self, thisRound, leadingCard: Card | None) -> Move:
+    def play(self, leadingSuit: Card | None) -> Move:
         print(f"{self.name}, your turn!")
-        options = self.getOptions(thisRound, leadingCard)
+        options = self.getOptions(leadingSuit)
         for position, card in enumerate(options):
             print(f"[{position}] {card.name}")
 
@@ -252,7 +292,7 @@ class Round:
         heartsBroken: Whether hearts are allowed to lead a trick, determined by what cards have been played in this round.
     """
 
-    def __init__(self, players: list[Player], gameRules: GameRules = GameRules()):
+    def __init__(self, players: list[Player], gameRules: GameRules):
         self.gameRules: GameRules = gameRules
         self.roundNumber: int = 1
         self.players: deque = deque(players)
@@ -273,7 +313,7 @@ class Round:
 
         self.heartsBroken: bool = False
 
-    def _trick(self, trickTaker: Move | None) -> Move:
+    def _trick(self) -> None:
         """
         A method that runs one "trick" in the game,
         adjusting the game's state where needed.
@@ -283,29 +323,14 @@ class Round:
         Returns:
             The Move that took this trick
         """
-        allCards: list[Card] = []
-        for currentPlayer in self.players:
-            if not trickTaker:
-                thisMove = currentPlayer.play(self, None)
-                trickTaker = thisMove
-            else:
-                thisMove = currentPlayer.play(self, trickTaker.card)
-            currentPlayer.hand.cards.remove(thisMove.card)
-            allCards.append(thisMove.card)
-            logger.info(thisMove.player.name + " plays the " + thisMove.card.name)
-            if (thisMove.card.suit == trickTaker.card.suit) and (
-                thisMove.card.value > trickTaker.card.value
-            ):
-                trickTaker = thisMove
-
-        # Put the trick-taker at the front, otherwise preserving the order of play
-        self.players.rotate(-self.players.index(trickTaker.player))
+        trick = Trick()
+        trick.play(self.players)
+        if trick.heartsBroken:
+            self.heartsBroken = True
 
         logger.info(
-            trickTaker.player.name + " takes the trick with a " + trickTaker.card.name
+            f"{trick.trickTaker().player.name} takes the trick with the {trick.trickTaker().card.name}!"
         )
-
-        return trickTaker
 
     def play(self) -> list[Player]:
         """
@@ -315,14 +340,8 @@ class Round:
         Returns:
             The players that won the game.
         """
-        twoOfClubs = Card("2", "Clubs")
-        trickTaker: Move | None = None
-        for player in self.players:
-            if twoOfClubs in player.hand.cards:
-                trickTaker = Move(player, twoOfClubs)
-
         for _ in range(self.gameRules.numCardsInHand):
-            trickTaker = self._trick(trickTaker)
+            self._trick()
 
         playersList = list(self.players)
         playersList.sort(reverse=True)
@@ -346,7 +365,7 @@ class Round:
 
 def main():
     """
-    The main logic for implementing an interactive game of Hearts.
+    The main logic for running an interactive game of Hearts.
     """
     thisRound = Round(
         [
@@ -354,7 +373,8 @@ def main():
             BasicBotPlayer("Bot1"),
             BasicBotPlayer("Bot2"),
             ChaosBotPlayer("Bot3"),
-        ]
+        ],
+        GameRules(),
     )
     print(thisRound.gameRules.instructions)
     leaderboard = thisRound.play()

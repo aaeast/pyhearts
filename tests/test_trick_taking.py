@@ -1,7 +1,6 @@
 import pytest
-from pydealer import Stack
 
-from pyhearts import Card, Move, Player, Round
+from pyhearts import BasicBotPlayer, Card, Move, Trick
 
 
 @pytest.mark.parametrize(
@@ -9,24 +8,23 @@ from pyhearts import Card, Move, Player, Round
     [
         {
             "moves": [
-                Move(Player("Test1"), Card(suit="Spades", value="2")),
-                Move(Player("Test2"), Card(suit="Spades", value="3")),
-                Move(Player("Test2"), Card(suit="Spades", value="Queen")),
-                Move(Player("Test2"), Card(suit="Hearts", value="10")),
+                Move(BasicBotPlayer("Test1"), Card(suit="Spades", value="2")),
+                Move(BasicBotPlayer("Test2"), Card(suit="Spades", value="3")),
+                Move(BasicBotPlayer("Test3"), Card(suit="Spades", value="Queen")),
+                Move(BasicBotPlayer("Test4"), Card(suit="Hearts", value="10")),
             ],
             "trickTaker": 2,
         },
     ],
 )
 def test_trick_taking(environment):
-    players: list[Player] = []
-    for move in environment["moves"]:
-        players.append(move.player)
+    moves = environment["moves"]
 
-    for move in environment["moves"]:
-        move.player.hand = Stack([move.card])
+    trick = Trick()
+    trick.moves = moves
 
-    thisRound = Round(players)
-    trickTaker = thisRound._trick(None)
-    assert trickTaker.player == environment["moves"][environment.trickTaker]
-    assert trickTaker.card == environment["moves"][environment.card]
+    winning_move = trick.trickTaker()
+    expected_move = moves[environment["trickTaker"]]
+
+    assert winning_move.player == expected_move.player
+    assert winning_move.card == expected_move.card

@@ -1,4 +1,4 @@
-from pyhearts import BasicBotPlayer, Round
+from pyhearts import BasicBotPlayer, GameRules, Round
 
 
 def test_no_duplicate_cards():
@@ -9,7 +9,8 @@ def test_no_duplicate_cards():
             BasicBotPlayer("Bot2"),
             BasicBotPlayer("Bot3"),
             BasicBotPlayer("Bot4"),
-        ]
+        ],
+        GameRules(),
     )
     seenCards: dict[str, bool] = {}
     for player in thisRound.players:
