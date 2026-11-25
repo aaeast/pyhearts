@@ -41,15 +41,15 @@ class Card(BaseCard):
 class GameRules:
     def __init__(
         self,
-        numPlayers: int,
-        numCardsInHand: int,
-        twoOfClubsMustLead: bool,
-        shootTheMoon: bool,
+        numPlayers: int = 4,
+        numCardsInHand: int = 13,
+        twoOfClubsMustLead: bool = True,
+        shootTheMoon: bool = True,
     ):
-        self.numPlayers: int = numPlayers or 4
-        self.numCardsInHand: int = numCardsInHand or 13
-        self.twoOfClubsMustLead: bool = True
-        self.shootTheMoon: bool = shootTheMoon or True
+        self.numPlayers: int = numPlayers
+        self.numCardsInHand: int = numCardsInHand
+        self.twoOfClubsMustLead: bool = twoOfClubsMustLead
+        self.shootTheMoon: bool = shootTheMoon
         self.instructions: str = textwrap.dedent("""
             Hearts is a trick-taking card game:
             the game is divided into tricks,
@@ -252,8 +252,8 @@ class Round:
         heartsBroken: Whether hearts are allowed to lead a trick, determined by what cards have been played in this round.
     """
 
-    def __init__(self, players: list[Player]):
-        self.gameRules: GameRules = GameRules(4, 13, True, True)
+    def __init__(self, players: list[Player], gameRules: GameRules = GameRules()):
+        self.gameRules: GameRules = gameRules
         self.roundNumber: int = 1
         self.players: deque = deque(players)
         assert self.gameRules.numPlayers == len(players)
