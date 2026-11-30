@@ -1,0 +1,2 @@
+# packages = ["./vendor/pydealer-1.4.0-py3-none-any.whl"]
+packages = ["rich", "pygments", "http://localhost:8000/vendor/pydealer-1.4.0-py3-none-any.whl"]

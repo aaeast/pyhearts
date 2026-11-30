@@ -384,3 +384,7 @@ def main():
         leaderboardResults.add_row(player.name, str(player.score()))
 
     console.print(leaderboardResults)
+
+
+if __name__ == "__main__":
+    main()
