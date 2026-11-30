@@ -15,13 +15,24 @@ from pyhearts import BasicBotPlayer, Card, Move, Trick
             ],
             "trickTaker": 2,
         },
+        {
+            "moves": [
+                Move(BasicBotPlayer("Test1"), Card(suit="Spades", value="Queen")),
+                Move(BasicBotPlayer("Test2"), Card(suit="Hearts", value="King")),
+                Move(BasicBotPlayer("Test3"), Card(suit="Clubs", value="King")),
+                Move(BasicBotPlayer("Test4"), Card(suit="Diamonds", value="King")),
+            ],
+            "trickTaker": 0,
+        },
     ],
 )
 def test_trick_taking(environment):
     moves = environment["moves"]
 
     trick = Trick()
-    trick.moves = moves
+    for move in moves:
+        move.player.hand.cards = [move.card]
+        trick.move(move)
 
     winning_move = trick.trickTaker()
     expected_move = moves[environment["trickTaker"]]

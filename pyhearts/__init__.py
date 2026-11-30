@@ -178,6 +178,7 @@ class Player(ABC):
         """
         raise NotImplementedError
 
+
 class Move:
     """
     A representation of a player's move, storing the player and the move.
@@ -209,7 +210,7 @@ class Trick:
     def __init__(self):
         self.leadingSuit: str | None = None
         self.moves: list[Move] = []
-        heartsBroken: bool = False
+        self.heartsBroken: bool = False
 
     def move(self, thisMove):
         logger.info(str(thisMove))
@@ -229,9 +230,8 @@ class Trick:
         self.trickFinished = True
 
     def trickTaker(self) -> Move:
-        moves = self.moves.copy()
-        filter(lambda m: m.card.suit == self.leadingSuit, moves)
-        return max(moves)
+        cardsOfLeadingSuit = [m for m in self.moves if m.card.suit == self.leadingSuit]
+        return max(list(cardsOfLeadingSuit))
 
 
 class BasicBotPlayer(Player):
@@ -317,11 +317,6 @@ class Round:
         """
         A method that runs one "trick" in the game,
         adjusting the game's state where needed.
-
-        Args:
-            trickTaker: The Move that took the previous trick, if there was one
-        Returns:
-            The Move that took this trick
         """
         trick = Trick()
         trick.play(self.players)
@@ -331,6 +326,7 @@ class Round:
         logger.info(
             f"{trick.trickTaker().player.name} takes the trick with the {trick.trickTaker().card.name}!"
         )
+        print()
 
     def play(self) -> list[Player]:
         """
