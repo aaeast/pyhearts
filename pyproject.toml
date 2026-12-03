@@ -15,13 +15,14 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "pyscript-cli",
     "pytest>=8.4.2",
 ]
 
 [project.scripts]
 pyhearts = "pyhearts:main"
 
+[tool.setuptools]
+packages = ["pyhearts"]
+
 [tool.ty.environment]
 root = ["."]
-
