@@ -268,12 +268,16 @@ class HumanPlayer(Player):
         for position, card in enumerate(options):
             print(f"[{position}] {card.name}")
 
-        userSelection: str = input("Your selection (default 0): ")
-        assert userSelection.isdigit() or userSelection == ""
-        if not userSelection:
-            userSelection = 0
-        else:
-            userSelection = int(userSelection)
+        userSelection: None | int = None
+        while type(userSelection) != int:
+            userInput: str | int = input("Your selection (default 0): ")
+            if userInput == "":
+                userSelection = 0
+            elif userInput.isdigit():
+                userInput = int(userInput)
+                # Check that the index exists
+                if len(options) > userInput:
+                    userSelection = userInput
 
         return Move(self, options[userSelection])
 
