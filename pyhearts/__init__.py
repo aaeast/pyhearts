@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import random
+import re
 import textwrap
 import uuid
 from abc import ABC, abstractmethod
@@ -16,6 +17,7 @@ from rich.table import Table
 logging.basicConfig(level=logging.INFO, handlers=[RichHandler()])
 logger = logging.getLogger(__name__)
 console = Console()
+is_number_regex = re.compile(r"\d+")
 
 
 class Card(BaseCard):
@@ -273,7 +275,7 @@ class HumanPlayer(Player):
             userInput: str | int = input("Your selection (default 0): ")
             if userInput == "":
                 userSelection = 0
-            elif userInput.isdigit():
+            elif is_number_regex.search(userInput):
                 userInput = int(userInput)
                 # Check that the index exists
                 if len(options) > userInput:
