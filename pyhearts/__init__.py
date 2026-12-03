@@ -17,7 +17,7 @@ from rich.table import Table
 logging.basicConfig(level=logging.INFO, handlers=[RichHandler()])
 logger = logging.getLogger(__name__)
 console = Console()
-is_number_regex = re.compile(r"\d+")
+is_number_regex = re.compile(r"^\d+$")
 
 
 class Card(BaseCard):
