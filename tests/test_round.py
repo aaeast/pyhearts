@@ -1,10 +1,7 @@
-from pydealer import Stack
-
 from pyhearts import BasicBotPlayer, GameRules, Round
 
 
-def test_round(monkeypatch):
-    monkeypatch.setattr(Stack, "shuffle", lambda x: x)
+def test_round(deterministic_shuffle):
     thisRound = Round(
         [
             BasicBotPlayer(name="Test1"),
