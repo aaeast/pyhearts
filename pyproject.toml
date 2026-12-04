@@ -16,10 +16,17 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.4.2",
+    "pytest-cov>=7.1.0",
 ]
 
 [project.scripts]
 pyhearts = "pyhearts:main"
+
+[tool.coverage.run]
+source_pkgs = ["pyhearts"]
+
+[tool.coverage.report]
+show_missing = true
 
 [tool.ruff.lint]
 extend-select = ["PT"]
