@@ -2,6 +2,8 @@
 
 pyhearts is a command-line implementation of [Black Lady](https://en.wikipedia.org/wiki/Black_Lady), a variant of the [Hearts card game](<https://en.wikipedia.org/wiki/Hearts_(card_game)>). It is written in Python.
 
+[Watch a (silent) interactive demo here](https://asciinema.org/a/8AABj57tNrWet6oP)
+
 ## Installation
 
 ### Try it out with GitHub Codespaces
