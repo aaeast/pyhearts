@@ -1,0 +1,16 @@
+name: "CI"
+on:
+  pull_request:
+  push:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: cachix/install-nix-action@v32
+    - run: nix develop
+      name: Get Nix shell
+    - run: nix develop -c just sync-deps
+      name: Sync dependencies
+    - run: nix develop -c just test --cov-report markdown-append:$GITHUB_STEP_SUMMARY
+      name: Run tests
