@@ -21,6 +21,9 @@ dev = [
 [project.scripts]
 pyhearts = "pyhearts:main"
 
+[tool.ruff.lint]
+extend-select = ["PT"]
+
 [tool.setuptools]
 packages = ["pyhearts"]
 

@@ -4,7 +4,7 @@ import pyhearts
 
 
 @pytest.mark.parametrize(
-    "card, expected_score",
+    ("card", "expected_score"),
     [
         (pyhearts.Card(suit="Hearts", value="2"), 1),
         (pyhearts.Card(suit="Spades", value="Queen"), 13),
