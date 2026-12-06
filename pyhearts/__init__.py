@@ -22,7 +22,7 @@ is_number_regex = re.compile(r"^\d+$")
 
 class Card(BaseCard):
     """
-    A card in the game. It extends pydealer.Card to also add a `pointValue`
+    A card in the game. It extends pydealer.Card to also add a `point_value`
     function, which is used to calculate scores later.
 
     Args:
@@ -30,7 +30,7 @@ class Card(BaseCard):
         suit: The card's suit (e.g. Hearts or Spades)
     """
 
-    def pointValue(self):
+    def point_value(self):
         if self.suit == "Hearts":
             return 1
         # Queen of Spades is worth 13 points
@@ -43,14 +43,14 @@ class Card(BaseCard):
 class GameRules:
     def __init__(
         self,
-        numPlayers: int = 4,
-        numCardsInHand: int = 13,
-        twoOfClubsMustLead: bool = True,
-        shootTheMoon: bool = True,
+        number_of_players: int = 4,
+        number_of_cards_per_hand: int = 13,
+        two_of_clubs_must_lead: bool = True,
+        shoot_the_moon: bool = True,
     ):
-        self.numPlayers: int = numPlayers
-        self.numCardsInHand: int = numCardsInHand
-        self.shootTheMoon: bool = shootTheMoon
+        self.number_of_players: int = number_of_players
+        self.number_of_cards_per_hand: int = number_of_cards_per_hand
+        self.shoot_the_moon: bool = shoot_the_moon
         self.instructions: str = textwrap.dedent("""
             Hearts is a trick-taking card game:
             the game is divided into tricks,
@@ -115,24 +115,24 @@ class Player(ABC):
             for move in self.tricksTaken:
                 # HACK: We change the class of the card to our custom subclass
                 move.card.__class__ = Card
-                score += move.card.pointValue()
+                score += move.card.point_value()
 
         return score
 
-    def hasTwoOfClubs(self) -> bool:
+    def has_two_of_clubs(self) -> bool:
         """
         Determines whether the player is holding the two of clubs.
         This is important because it determines the player at the start of a round.
         """
-        twoOfClubs = Card("2", "Clubs")
-        if twoOfClubs in self.hand.cards:
+        two_of_clubs = Card("2", "Clubs")
+        if two_of_clubs in self.hand.cards:
             logger.debug(f"{self.name} has the two of clubs!")
             return True
         else:
             logger.debug(f"{self.name} does not have the two of clubs")
             return False
 
-    def takeTrick(self, trick: Stack) -> None:
+    def take_trick(self, trick: Stack) -> None:
         """
         Adds a trick to the player's taken tricks.
 
@@ -141,22 +141,22 @@ class Player(ABC):
         """
         self.tricksTaken.insert_list(trick)
 
-    def getOptions(self, leadingSuit: str | None) -> list[Card]:
+    def get_options(self, leading_suit: str | None) -> list[Card]:
         """
         Get the player's valid choices from their hand.
 
         Args:
-            leadingSuit: The suit that leads the current trick, if there is one
+            leading_suit: The suit that leads the current trick, if there is one
         Returns:
             A list of valid cards.
         """
         options: list[Card] = []
-        twoOfClubs = Card("2", "Clubs")
+        two_of_clubs = Card("2", "Clubs")
         for card in self.hand:
-            if card == twoOfClubs:
-                options = [twoOfClubs]
+            if card == two_of_clubs:
+                options = [two_of_clubs]
                 break
-            if leadingSuit and card.suit == leadingSuit:
+            if leading_suit and card.suit == leading_suit:
                 options.append(card)
 
         if len(options) == 0:
@@ -166,7 +166,7 @@ class Player(ABC):
         return options
 
     @abstractmethod
-    def play(self, leadingSuit: str | None) -> Move:
+    def play(self, leading_suit: str | None) -> Move:
         """
         Ask the player to play a card.
 
@@ -174,7 +174,7 @@ class Player(ABC):
         For bots, they should autonomously pick an input.
 
         Args:
-            leadingSuit: The card that is leading the trick, if there is one
+            leading_suit: The card that is leading the trick, if there is one
         Returns:
             The player's card selection as a Move object
         """
@@ -210,39 +210,41 @@ class Move:
 
 class Trick:
     def __init__(self):
-        self.leadingSuit: str | None = None
+        self.leading_suit: str | None = None
         self.moves: list[Move] = []
-        self.heartsBroken: bool = False
+        self.hearts_broken: bool = False
 
-    def move(self, thisMove):
-        logger.info(str(thisMove))
-        self.moves.append(thisMove)
-        if not self.leadingSuit:
-            self.leadingSuit = thisMove.card.suit
-        thisMove.player.hand.cards.remove(thisMove.card)
+    def move(self, this_move):
+        logger.info(str(this_move))
+        self.moves.append(this_move)
+        if not self.leading_suit:
+            self.leading_suit = this_move.card.suit
+        this_move.player.hand.cards.remove(this_move.card)
 
     def play(self, players: list[Player]) -> None:
         for player in players:
-            self.move(player.play(self.leadingSuit))
+            self.move(player.play(self.leading_suit))
 
-        self.trickTaker().player.takeTrick(self.moves)
+        self.trick_taker().player.take_trick(self.moves)
 
         # Put the trick-taker at the front, otherwise preserving the order of play
-        players.rotate(players.index(self.trickTaker().player))
+        players.rotate(players.index(self.trick_taker().player))
         self.trickFinished = True
 
-    def trickTaker(self) -> Move:
-        cardsOfLeadingSuit = [m for m in self.moves if m.card.suit == self.leadingSuit]
-        return max(list(cardsOfLeadingSuit))
+    def trick_taker(self) -> Move:
+        cards_of_leading_suit = [
+            m for m in self.moves if m.card.suit == self.leading_suit
+        ]
+        return max(list(cards_of_leading_suit))
 
 
 class BasicBotPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
 
-    def play(self, leadingSuit: str | None) -> Move:
+    def play(self, leading_suit: str | None) -> Move:
         """The most basic strategy of all: pick the first valid option."""
-        card = self.getOptions(leadingSuit)[0]
+        card = self.get_options(leading_suit)[0]
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
 
@@ -251,9 +253,9 @@ class ChaosBotPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
 
-    def play(self, leadingSuit: str | None) -> Move:
+    def play(self, leading_suit: str | None) -> Move:
         """Pick a random card, every time."""
-        card = random.choice(list(self.getOptions(leadingSuit)))
+        card = random.choice(list(self.get_options(leading_suit)))
         logger.debug(f"{self.name}: picking {card.name}")
         return Move(self, card)
 
@@ -264,24 +266,24 @@ class HumanPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
 
-    def play(self, leadingSuit: Card | None) -> Move:
+    def play(self, leading_suit: Card | None) -> Move:
         print(f"{self.name}, your turn!")
-        options = self.getOptions(leadingSuit)
+        options = self.get_options(leading_suit)
         for position, card in enumerate(options):
             print(f"[{position}] {card.name}")
 
-        userSelection: None | int = None
-        while type(userSelection) != int:
-            userInput: str | int = input("Your selection (default 0): ")
-            if userInput == "":
-                userSelection = 0
-            elif is_number_regex.search(userInput):
-                userInput = int(userInput)
+        user_selection: None | int = None
+        while type(user_selection) != int:
+            user_input: str | int = input("Your selection (default 0): ")
+            if user_input == "":
+                user_selection = 0
+            elif is_number_regex.search(user_input):
+                user_input = int(user_input)
                 # Check that the index exists
-                if len(options) > userInput:
-                    userSelection = userInput
+                if len(options) > user_input:
+                    user_selection = user_input
 
-        return Move(self, options[userSelection])
+        return Move(self, options[user_selection])
 
 
 class Round:
@@ -291,33 +293,33 @@ class Round:
     (Hint: call the `play` method!)
 
     Attributes:
-        gameRules: This round's rules (see class GameRules)
-        roundNumber: A running total of how many rounds have occured
+        game_rules: This round's rules (see class GameRules)
+        round_number: A running total of how many rounds have occured
         players: A deque of the Players in the game.
         deck: All (undealt) cards in the game.
-        heartsBroken: Whether hearts are allowed to lead a trick, determined by what cards have been played in this round.
+        hearts_broken: Whether hearts are allowed to lead a trick, determined by what cards have been played in this round.
     """
 
-    def __init__(self, players: list[Player], gameRules: GameRules):
-        self.gameRules: GameRules = gameRules
-        self.roundNumber: int = 1
-        self.players: deque = deque(players)
-        assert self.gameRules.numPlayers == len(players)
+    def __init__(self, players: list[Player], game_rules: GameRules):
+        self.game_rules: GameRules = game_rules
+        self.round_number: int = 1
+        self.players: deque[Player] = deque(players)
+        assert self.game_rules.number_of_players == len(players)
         self.deck: Deck = Deck()
         self.deck.shuffle()
         for player in self.players:
-            player.hand.add(self.deck.deal(self.gameRules.numCardsInHand))
+            player.hand.add(self.deck.deal(self.game_rules.number_of_cards_per_hand))
             player.hand.sort()
 
         for player in self.players:
-            if player.hasTwoOfClubs():
+            if player.has_two_of_clubs():
                 self.players.rotate(-self.players.index(player))
                 logger.debug(f"Player order is: {self.players}")
                 break
 
         assert len(self.deck.cards) == 0
 
-        self.heartsBroken: bool = False
+        self.hearts_broken: bool = False
 
     def _trick(self) -> None:
         """
@@ -326,11 +328,11 @@ class Round:
         """
         trick = Trick()
         trick.play(self.players)
-        if trick.heartsBroken:
-            self.heartsBroken = True
+        if trick.hearts_broken:
+            self.hearts_broken = True
 
         logger.info(
-            f"{trick.trickTaker().player.name} takes the trick with the {trick.trickTaker().card.name}!"
+            f"{trick.trick_taker().player.name} takes the trick with the {trick.trick_taker().card.name}!"
         )
         print()
 
@@ -342,34 +344,34 @@ class Round:
         Returns:
             The players that won the game.
         """
-        for _ in range(self.gameRules.numCardsInHand):
+        for _ in range(self.game_rules.number_of_cards_per_hand):
             self._trick()
 
-        playersList = list(self.players)
-        playersList.sort(reverse=True)
-        moonShooter: Player | None = None
-        for player in playersList:
+        players_list = list(self.players)
+        players_list.sort(reverse=True)
+        moon_shooter: Player | None = None
+        for player in players_list:
             if player.score() == 26:
-                moonShooter = player
+                moon_shooter = player
                 break
 
-        if moonShooter:
-            penalty = moonShooter.tricksTaken
-            for player in playersList:
-                if player == moonShooter:
+        if moon_shooter:
+            penalty = moon_shooter.tricksTaken
+            for player in players_list:
+                if player == moon_shooter:
                     player.tricksTaken = []
                 else:
                     player.tricksTaken = penalty
 
         self.round = +1
-        return playersList
+        return players_list
 
 
 def main():
     """
     The main logic for running an interactive game of Hearts.
     """
-    thisRound = Round(
+    this_round = Round(
         [
             HumanPlayer("Human"),
             BasicBotPlayer("Bot1"),
@@ -378,18 +380,18 @@ def main():
         ],
         GameRules(),
     )
-    print(thisRound.gameRules.instructions)
-    leaderboard = thisRound.play()
-    leaderboardResults = Table(title="Leaderboard")
-    leaderboardResults.add_column(
+    print(this_round.game_rules.instructions)
+    leaderboard = this_round.play()
+    leaderboard_results = Table(title="Leaderboard")
+    leaderboard_results.add_column(
         "Player", justify="right", style="magenta", no_wrap=True
     )
-    leaderboardResults.add_column("Score", style="white")
+    leaderboard_results.add_column("Score", style="white")
 
     for player in leaderboard:
-        leaderboardResults.add_row(player.name, str(player.score()))
+        leaderboard_results.add_row(player.name, str(player.score()))
 
-    console.print(leaderboardResults)
+    console.print(leaderboard_results)
 
 
 if __name__ == "__main__":

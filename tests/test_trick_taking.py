@@ -34,7 +34,7 @@ def test_trick_taking(environment):
         move.player.hand.cards = [move.card]
         trick.move(move)
 
-    winning_move = trick.trickTaker()
+    winning_move = trick.trick_taker()
     expected_move = moves[environment["trickTaker"]]
 
     assert winning_move.player == expected_move.player

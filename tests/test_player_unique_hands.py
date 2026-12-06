@@ -3,7 +3,7 @@ from pyhearts import BasicBotPlayer, GameRules, Round
 
 def test_no_duplicate_cards():
     """Checks that each card only occurs once per round."""
-    thisRound = Round(
+    this_round = Round(
         [
             BasicBotPlayer("Bot1"),
             BasicBotPlayer("Bot2"),
@@ -12,11 +12,11 @@ def test_no_duplicate_cards():
         ],
         GameRules(),
     )
-    seenCards: dict[str, bool] = {}
-    for player in thisRound.players:
+    seen_cards: dict[str, bool] = {}
+    for player in this_round.players:
         for card in player.hand.cards:
-            cardHash = f"{card.suit}-{card.value}"
-            assert not cardHash in seenCards
-            seenCards[cardHash] = True
+            card_hash = f"{card.suit}-{card.value}"
+            assert not card_hash in seen_cards
+            seen_cards[card_hash] = True
 
-    assert len(seenCards) == 52
+    assert len(seen_cards) == 52
