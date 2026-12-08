@@ -49,6 +49,6 @@ def test_scoring(environment):
     player = this_round.players[0]
 
     for card in environment["cards"]:
-        player.takeTrick([Move(player, card)])
+        player.take_trick([Move(player, card)])
 
     assert player.score() == environment["pointValue"]
