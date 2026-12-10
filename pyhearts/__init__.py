@@ -72,6 +72,33 @@ class GameRules:
         """)
 
 
+class Move:
+    """
+    A representation of a player's move, storing the player and the move.
+
+    Attributes:
+        player: The player that "did" the move.
+        card: The card that the player chose.
+    """
+
+    def __init__(self, player, card):
+        self.player: Player = player
+        self.card: Card = card
+        self.trickFinished: bool = False
+
+    def __lt__(self, other):
+        return self.card.__lt__(other.card)
+
+    def __gt__(self, other):
+        return self.card.__gt__(other.card)
+
+    def __repr__(self):
+        return f"Move(player={self.player}, card={self.card})"
+
+    def __str__(self):
+        return f"{self.player.name} played the {self.card.name}!"
+
+
 class Player(ABC):
     """
     A base class for all players (bots and humans alike).
@@ -181,63 +208,6 @@ class Player(ABC):
         raise NotImplementedError
 
 
-class Move:
-    """
-    A representation of a player's move, storing the player and the move.
-
-    Attributes:
-        player: The player that "did" the move.
-        card: The card that the player chose.
-    """
-
-    def __init__(self, player, card):
-        self.player: Player = player
-        self.card: Card = card
-        self.trickFinished: bool = False
-
-    def __lt__(self, other):
-        return self.card.__lt__(other.card)
-
-    def __gt__(self, other):
-        return self.card.__gt__(other.card)
-
-    def __repr__(self):
-        return f"Move(player={self.player}, card={self.card})"
-
-    def __str__(self):
-        return f"{self.player.name} played the {self.card.name}!"
-
-
-class Trick:
-    def __init__(self):
-        self.leading_suit: str | None = None
-        self.moves: list[Move] = []
-        self.hearts_broken: bool = False
-
-    def move(self, this_move):
-        logger.info(str(this_move))
-        self.moves.append(this_move)
-        if not self.leading_suit:
-            self.leading_suit = this_move.card.suit
-        this_move.player.hand.cards.remove(this_move.card)
-
-    def play(self, players: list[Player]) -> None:
-        for player in players:
-            self.move(player.play(self.leading_suit))
-
-        self.trick_taker().player.take_trick(self.moves)
-
-        # Put the trick-taker at the front, otherwise preserving the order of play
-        players.rotate(players.index(self.trick_taker().player))
-        self.trickFinished = True
-
-    def trick_taker(self) -> Move:
-        cards_of_leading_suit = [
-            m for m in self.moves if m.card.suit == self.leading_suit
-        ]
-        return max(list(cards_of_leading_suit))
-
-
 class BasicBotPlayer(Player):
     def __init__(self, name: str):
         super().__init__(name)
@@ -284,6 +254,36 @@ class HumanPlayer(Player):
                     user_selection = user_input
 
         return Move(self, options[user_selection])
+
+
+class Trick:
+    def __init__(self):
+        self.leading_suit: str | None = None
+        self.moves: list[Move] = []
+        self.hearts_broken: bool = False
+
+    def move(self, this_move):
+        logger.info(str(this_move))
+        self.moves.append(this_move)
+        if not self.leading_suit:
+            self.leading_suit = this_move.card.suit
+        this_move.player.hand.cards.remove(this_move.card)
+
+    def play(self, players: list[Player]) -> None:
+        for player in players:
+            self.move(player.play(self.leading_suit))
+
+        self.trick_taker().player.take_trick(self.moves)
+
+        # Put the trick-taker at the front, otherwise preserving the order of play
+        players.rotate(players.index(self.trick_taker().player))
+        self.trickFinished = True
+
+    def trick_taker(self) -> Move:
+        cards_of_leading_suit = [
+            m for m in self.moves if m.card.suit == self.leading_suit
+        ]
+        return max(list(cards_of_leading_suit))
 
 
 class Round:
